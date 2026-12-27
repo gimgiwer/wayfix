@@ -78,7 +78,7 @@ jobs:
             git archive --prefix="wayfix-$version/" -o "$source" HEAD
           fi
           docker run --rm -v "$PWD:/project:ro" -v "$PWD/dist:/dist" -w /project \
-            -e VERSION="$version" -e BUILDER_UID="$(id -u)" archlinux:base bash -ec '
+            -e VERSION="$version" -e BUILDER_UID="$(id -u)" archlinux:base@sha256:4d20337386fe97f8da4f9815250ea19adbb813db31a8e2cf47d9c8dceefd6c7b bash -ec '
               pacman -Syu --noconfirm --needed base-devel git rust libxkbcommon xkeyboard-config libx11 \
                 dbus cage niri sway wtype wl-clipboard python-gobject gtk4 ttf-dejavu mesa
               useradd -m -u "$BUILDER_UID" builder

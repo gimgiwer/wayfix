@@ -166,6 +166,7 @@ impl Config {
     }
 
     pub fn validate(&mut self, registry: &LayoutRegistry) -> Result<(), String> {
+        const MAX_SELECTION_BYTES: usize = 64 << 20;
         let mut seen = std::collections::HashSet::new();
         self.layouts.retain(|name| {
             if !registry.contains(name) {
@@ -182,6 +183,12 @@ impl Config {
         }
         if self.tuning.clipboard_delay_ms > 2000 {
             return Err("clipboard_delay_ms exceeds 2000 ms".into());
+        }
+        if self.tuning.max_selection_bytes == 0 {
+            return Err("max_selection_bytes must be positive".into());
+        }
+        if self.tuning.max_selection_bytes > MAX_SELECTION_BYTES {
+            return Err("max_selection_bytes exceeds 64 MiB".into());
         }
         Ok(())
     }
@@ -221,6 +228,18 @@ mod tests {
         config.tuning.clipboard_delay_ms = 2000;
         config.validate(&registry).unwrap();
         config.tuning.clipboard_delay_ms += 1;
+        assert!(config.validate(&registry).is_err());
+    }
+
+    #[test]
+    fn selection_size_is_bounded() {
+        let registry = LayoutRegistry::builtins();
+        let mut config = Config::default();
+        config.tuning.max_selection_bytes = 0;
+        assert!(config.validate(&registry).is_err());
+        config.tuning.max_selection_bytes = 64 << 20;
+        assert!(config.validate(&registry).is_ok());
+        config.tuning.max_selection_bytes += 1;
         assert!(config.validate(&registry).is_err());
     }
 

@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm -v "$PWD:/project:ro" -v "$PWD/dist:/dist" -w /project \
-            -e VERSION="${TAG#v}" -e BUILDER_UID="$(id -u)" archlinux:base bash -ec '
+            -e VERSION="${TAG#v}" -e BUILDER_UID="$(id -u)" archlinux:base@sha256:4d20337386fe97f8da4f9815250ea19adbb813db31a8e2cf47d9c8dceefd6c7b bash -ec '
               pacman -Syu --noconfirm --needed base-devel
               useradd -m -u "$BUILDER_UID" builder
               runuser -u builder -- bash .github/aur/prepare.sh "$VERSION" /dist /dist/recipes

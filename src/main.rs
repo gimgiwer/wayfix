@@ -117,38 +117,46 @@ impl State {
 
     fn undo(&mut self, config: &Config, registry: &mut LayoutRegistry) -> Result<(), Error> {
         let previous = std::mem::take(self);
-        if !previous.can_undo() {
-            return Err("no correction available for undo".into());
-        }
-        let focus = previous
-            .focus
-            .filter(|f| f.can_select())
-            .ok_or("no correction in this window")?;
-        let count = previous.last_translation.chars().count();
-        let check = || {
-            if previous.watch.as_ref().is_some_and(events::Watch::lost)
-                || !previous.last_time.is_some_and(|t| t.elapsed() < HISTORY)
-            {
-                return Err(std::io::Error::other("correction expired"));
+        let result = (|| {
+            if !previous.can_undo() {
+                return Err("no correction available for undo".into());
             }
-            focus.check(&config.system)
-        };
-        let selected = native::select_left(Some(count), config.tuning.max_selection_bytes, check)?;
-        if selected != previous.last_translation {
-            check()?;
-            native::collapse_selection()?;
-            return Err("text before cursor changed".into());
-        }
-        wayland::type_text(&previous.previous_text, &config.tuning, &focus, check)?;
-        if let Some(layout) = previous.previous_layout {
-            if let Err(e) = Keyboard::query(&config.system, registry).and_then(|keyboard| {
+            let focus = previous
+                .focus
+                .as_ref()
+                .filter(|f| f.can_select())
+                .ok_or("no correction in this window")?;
+            let count = previous.last_translation.chars().count();
+            let check = || {
+                if previous.watch.as_ref().is_some_and(events::Watch::lost)
+                    || !previous.last_time.is_some_and(|t| t.elapsed() < HISTORY)
+                {
+                    return Err(std::io::Error::other("correction expired"));
+                }
+                focus.check(&config.system)
+            };
+            let selected =
+                native::select_left(Some(count), config.tuning.max_selection_bytes, check)?;
+            if selected != previous.last_translation {
                 check()?;
-                keyboard.map_or(Ok(()), |k| k.switch(&layout))
-            }) {
-                eprintln!("could not restore keyboard layout: {e}");
+                native::collapse_selection()?;
+                return Err("text before cursor changed".into());
             }
+            wayland::type_text(&previous.previous_text, &config.tuning, focus, check)?;
+            if let Some(layout) = previous.previous_layout.as_ref() {
+                if let Err(e) = Keyboard::query(&config.system, registry).and_then(|keyboard| {
+                    check()?;
+                    keyboard.map_or(Ok(()), |k| k.switch(layout))
+                }) {
+                    eprintln!("could not restore keyboard layout: {e}");
+                }
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            *self = previous;
         }
-        Ok(())
+        result
     }
 }
 
@@ -543,6 +551,21 @@ mod tests {
         assert!(state.last_translation.is_empty());
         assert!(state.previous_layout.is_none());
         assert!(state.last_time.is_none());
+    }
+
+    #[test]
+    fn failed_undo_keeps_history_for_retry() {
+        let mut state = State {
+            last_time: Some(Instant::now()),
+            previous_text: "old".into(),
+            last_translation: "new".into(),
+            ..State::default()
+        };
+        let config = Config::default();
+        let mut registry = LayoutRegistry::builtins();
+        assert!(state.undo(&config, &mut registry).is_err());
+        assert_eq!(state.previous_text, "old");
+        assert_eq!(state.last_translation, "new");
     }
 
     #[test]

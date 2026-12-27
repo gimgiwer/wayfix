@@ -3,7 +3,7 @@ use std::{
     fs,
     io::{Read, Write},
     os::unix::{
-        fs::FileTypeExt,
+        fs::{FileTypeExt, PermissionsExt},
         net::{UnixListener, UnixStream},
     },
     path::PathBuf,
@@ -75,7 +75,8 @@ pub fn listen(commands: SyncSender<Request>) -> Result<(), Error> {
         {
             fs::remove_file(&path)?;
         }
-        let listener = UnixListener::bind(path)?;
+        let listener = UnixListener::bind(&path)?;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
         thread::Builder::new().spawn(move || {
             for mut client in listener.incoming().flatten() {
                 let mut byte = [0];
