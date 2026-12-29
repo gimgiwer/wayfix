@@ -54,7 +54,7 @@ package() {
   install -Dm644 "wayfix.service" "$pkgdir/usr/lib/systemd/user/wayfix.service"
   sed -i 's|^ExecStart=%h/.local/bin/|ExecStart=/usr/bin/|' "$pkgdir/usr/lib/systemd/user/wayfix.service"
   ln -s wayfix.service "$pkgdir/usr/lib/systemd/user/layout-switcher.service"
-  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 README.md README-ru.md -t "$pkgdir/usr/share/doc/$pkgname"
   install -Dm644 layouts/*.toml -t "$pkgdir/usr/share/doc/$pkgname/layouts"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

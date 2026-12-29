@@ -62,7 +62,7 @@ jobs:
             target="$arch-unknown-linux-musl"
             dir="target/$target/release"
             file "$dir/wayfix" | grep -E 'static(ally|-pie) linked'
-            tar -czf "dist/wayfix-v$version-$target.tar.gz" README.md LICENSE wayfix.service layouts -C "$PWD/dist" xkb-data.COPYING libx11.COPYING -C "$PWD/$dir" wayfix
+            tar -czf "dist/wayfix-v$version-$target.tar.gz" README.md README-ru.md LICENSE wayfix.service layouts -C "$PWD/dist" xkb-data.COPYING libx11.COPYING -C "$PWD/$dir" wayfix
           done
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             cp ".github/releases/v$version.md" dist/notes.md
