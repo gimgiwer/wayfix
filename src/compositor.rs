@@ -121,30 +121,6 @@ fn resolve(name: &str, sync: bool, registry: &mut LayoutRegistry) -> Option<Stri
     (registry.contains(id) || (sync && registry.ensure(id))).then(|| id.to_owned())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sync_controls_loading_new_layouts() {
-        let mut registry = LayoutRegistry::builtins();
-        assert_eq!(resolve("French", false, &mut registry), None);
-        assert!(!registry.contains("fr"));
-        assert_eq!(
-            resolve("French", true, &mut registry).as_deref(),
-            Some("fr")
-        );
-        assert_eq!(
-            registry.translate_between("qwerty", "en", "fr").as_deref(),
-            Some("azerty")
-        );
-        assert_eq!(
-            resolve("French", false, &mut registry).as_deref(),
-            Some("fr")
-        );
-    }
-}
-
 #[derive(PartialEq, Default)]
 pub struct Focus {
     pub id: Option<Value>,
@@ -260,5 +236,29 @@ impl Focus {
             return Err(io::Error::other("focus changed"));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sync_controls_loading_new_layouts() {
+        let mut registry = LayoutRegistry::builtins();
+        assert_eq!(resolve("French", false, &mut registry), None);
+        assert!(!registry.contains("fr"));
+        assert_eq!(
+            resolve("French", true, &mut registry).as_deref(),
+            Some("fr")
+        );
+        assert_eq!(
+            registry.translate_between("qwerty", "en", "fr").as_deref(),
+            Some("azerty")
+        );
+        assert_eq!(
+            resolve("French", false, &mut registry).as_deref(),
+            Some("fr")
+        );
     }
 }

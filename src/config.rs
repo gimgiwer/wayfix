@@ -209,6 +209,13 @@ pub fn config_dir() -> Option<PathBuf> {
         })
 }
 
+#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub enum Shortcut {
+    CtrlV,
+    CtrlShiftV,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,11 +263,4 @@ mod tests {
         config.layouts = vec!["en".into(), "en".into()];
         assert!(config.validate(&registry).is_err());
     }
-}
-
-#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Debug)]
-#[serde(rename_all = "kebab-case")]
-pub enum Shortcut {
-    CtrlV,
-    CtrlShiftV,
 }
