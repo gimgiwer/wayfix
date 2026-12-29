@@ -91,6 +91,17 @@ impl Default for System {
     }
 }
 
+impl Tuning {
+    pub fn selection_limit(&self) -> Result<usize, &'static str> {
+        const MAX_SELECTION_BYTES: usize = 64 << 20;
+        match self.max_selection_bytes {
+            0 => Err("max_selection_bytes must be positive"),
+            n if n > MAX_SELECTION_BYTES => Err("max_selection_bytes exceeds 64 MiB"),
+            n => Ok(n),
+        }
+    }
+}
+
 impl Default for Tuning {
     fn default() -> Self {
         Self {
@@ -166,7 +177,6 @@ impl Config {
     }
 
     pub fn validate(&mut self, registry: &LayoutRegistry) -> Result<(), String> {
-        const MAX_SELECTION_BYTES: usize = 64 << 20;
         let mut seen = std::collections::HashSet::new();
         self.layouts.retain(|name| {
             if !registry.contains(name) {
@@ -184,12 +194,7 @@ impl Config {
         if self.tuning.clipboard_delay_ms > 2000 {
             return Err("clipboard_delay_ms exceeds 2000 ms".into());
         }
-        if self.tuning.max_selection_bytes == 0 {
-            return Err("max_selection_bytes must be positive".into());
-        }
-        if self.tuning.max_selection_bytes > MAX_SELECTION_BYTES {
-            return Err("max_selection_bytes exceeds 64 MiB".into());
-        }
+        self.tuning.selection_limit()?;
         Ok(())
     }
 }

@@ -885,6 +885,24 @@ fn command_in(daemon: &Daemon) -> Command {
 }
 
 #[test]
+fn offline_convert_rejects_out_of_range_selection_limits() {
+    let daemon = Daemon::start();
+    for (limit, message) in [
+        ("0", "max_selection_bytes must be positive"),
+        ("67108865", "max_selection_bytes exceeds 64 MiB"),
+    ] {
+        let output = command_in(&daemon)
+            .env("WAYFIX_MAX_SELECTION_BYTES", limit)
+            .args(["--convert", "en", "ru"])
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "accepted limit {limit}");
+        assert!(String::from_utf8_lossy(&output.stderr).contains(message));
+    }
+}
+
+#[test]
 fn offline_cli_preserves_unicode_and_honours_limits() {
     use std::io::Write;
     let daemon = Daemon::start();

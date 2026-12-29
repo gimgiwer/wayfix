@@ -45,7 +45,7 @@ pub fn lock() -> Result<File, Error> {
 fn convert(from: &str, to: &str) -> Result<(), Error> {
     let limit = Config::parse(&Config::read(false)?)?
         .tuning
-        .max_selection_bytes;
+        .selection_limit()?;
     let mut registry = LayoutRegistry::load();
     for id in [from, to] {
         if !registry.ensure(id) {
